@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PDF Merger - Juntar PDFs</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 800px;
+            width: 100%;
+            padding: 40px;
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+            text-align: center;
+            font-size: 2.5em;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+        }
+
+        .upload-area {
+            border: 3px dashed #667eea;
+            border-radius: 10px;
+            padding: 40px;
+            text-align: center;
+            margin-bottom: 30px;
+            background: #f8f9ff;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .upload-area:hover {
+            background: #eef1ff;
+            border-color: #764ba2;
+        }
+
+        .upload-area.dragover {
+            background: #e0e7ff;
+            border-color: #764ba2;
+            transform: scale(1.02);
+        }
+
+        .upload-icon {
+            font-size: 48px;
+            margin-bottom: 10px;
+        }
+
+        input[type="file"] {
+            display: none;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            margin: 5px;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
+        }
+
+        .file-list {
+            margin: 20px 0;
+            min-height: 100px;
+        }
+
+        .file-item {
+            background: #f8f9fa;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: all 0.3s ease;
+            border-left: 4px solid #667eea;
+        }
+
+        .file-item:hover {
+            background: #e9ecef;
+            transform: translateX(5px);
+        }
+
+        .file-info {
+            display: flex;
+            align-items: center;
+            flex: 1;
+        }
+
+        .file-number {
+            background: #667eea;
+            color: white;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 15px;
+            font-weight: bold;
+        }
+
+        .file-name {
+            flex: 1;
+            color: #333;
+        }
+
+        .file-actions {
+            display: flex;
+            gap: 5px;
+        }
+
+        .btn-small {
+            padding: 8px 15px;
+            font-size: 14px;
+            margin: 0;
+        }
+
+        .status {
+            text-align: center;
+            padding: 15px;
+            margin: 20px 0;
+            border-radius: 10px;
+            font-weight: 600;
+        }
+
+        .status.info {
+            background: #d1ecf1;
+            color: #0c5460;
+        }
+
+        .status.success {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .action-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-top: 20px;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: #999;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255,255,255,.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 1s ease-in-out infinite;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📄 PDF Merger</h1>
+        <p class="subtitle">Junte múltiplos arquivos PDF em um único documento</p>
+
+        <div class="upload-area" id="uploadArea" onclick="document.getElementById('fileInput').click()">
+            <div class="upload-icon">📤</div>
+            <h3>Clique ou arraste arquivos PDF aqui</h3>
+            <p>Selecione múltiplos arquivos para adicionar à lista</p>
+            <input type="file" id="fileInput" accept=".pdf" multiple>
+        </div>
+
+        <div id="status" class="status info">
+            Selecione arquivos PDF para começar
+        </div>
+
+        <div id="fileList" class="file-list">
+            <div class="empty-state">
+                Nenhum arquivo selecionado
+            </div>
+        </div>
+
+        <div class="action-buttons">
+            <button class="btn btn-secondary" onclick="clearFiles()" id="clearBtn" disabled>
+                🗑️ Limpar Lista
+            </button>
+            <button class="btn" onclick="mergeFiles()" id="mergeBtn" disabled>
+                ✨ Juntar PDFs
+            </button>
+        </div>
+    </div>
+
+    <script>
+        let files = [];
+
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInput = document.getElementById('fileInput');
+        const fileList = document.getElementById('fileList');
+        const status = document.getElementById('status');
+        const mergeBtn = document.getElementById('mergeBtn');
+        const clearBtn = document.getElementById('clearBtn');
+
+        // Drag and drop
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragover');
+        });
+
+        uploadArea.addEventListener('drop', async (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            
+            const droppedFiles = Array.from(e.dataTransfer.files).filter(f => f.name.endsWith('.pdf'));
+            if (droppedFiles.length > 0) {
+                await uploadFiles(droppedFiles);
+            }
+        });
+
+        fileInput.addEventListener('change', async (e) => {
+            const selectedFiles = Array.from(e.target.files);
+            if (selectedFiles.length > 0) {
+                await uploadFiles(selectedFiles);
+            }
+            fileInput.value = '';
+        });
+
+        async function uploadFiles(filesToUpload) {
+            for (const file of filesToUpload) {
+                const formData = new FormData();
+                formData.append('file', file);
+
+                try {
+                    const response = await fetch('/upload', {
+                        method: 'POST',
+                        body: formData
+                    });
+
+                    if (response.ok) {
+                        const result = await response.json();
+                        files.push(result.filename);
+                    }
+                } catch (error) {
+                    showStatus('Erro ao enviar arquivo: ' + file.name, 'error');
+                }
+            }
+
+            updateFileList();
+        }
+
+        function updateFileList() {
+            if (files.length === 0) {
+                fileList.innerHTML = '<div class="empty-state">Nenhum arquivo selecionado</div>';
+                mergeBtn.disabled = true;
+                clearBtn.disabled = true;
+                showStatus('Selecione arquivos PDF para começar', 'info');
+                return;
+            }
+
+            fileList.innerHTML = files.map((file, index) => `
+                <div class="file-item">
+                    <div class="file-info">
+                        <div class="file-number">${index + 1}</div>
+                        <div class="file-name">${file}</div>
+                    </div>
+                    <div class="file-actions">
+                        ${index > 0 ? `<button class="btn btn-small" onclick="moveUp(${index})">↑</button>` : ''}
+                        ${index < files.length - 1 ? `<button class="btn btn-small" onclick="moveDown(${index})">↓</button>` : ''}
+                        <button class="btn btn-small btn-danger" onclick="removeFile(${index})">✕</button>
+                    </div>
+                </div>
+            `).join('');
+
+            mergeBtn.disabled = files.length < 2;
+            clearBtn.disabled = false;
+            showStatus(`${files.length} arquivo(s) selecionado(s)`, 'info');
+        }
+
+        function moveUp(index) {
+            if (index > 0) {
+                [files[index], files[index - 1]] = [files[index - 1], files[index]];
+                updateFileList();
+            }
+        }
+
+        function moveDown(index) {
+            if (index < files.length - 1) {
+                [files[index], files[index + 1]] = [files[index + 1], files[index]];
+                updateFileList();
+            }
+        }
+
+        function removeFile(index) {
+            files.splice(index, 1);
+            updateFileList();
+        }
+
+        async function clearFiles() {
+            files = [];
+            await fetch('/clear', { method: 'POST' });
+            updateFileList();
+        }
+
+        async function mergeFiles() {
+            if (files.length < 2) {
+                showStatus('Selecione pelo menos 2 arquivos PDF', 'error');
+                return;
+            }
+
+            mergeBtn.disabled = true;
+            mergeBtn.innerHTML = '<span class="spinner"></span> Juntando PDFs...';
+            showStatus('Processando... Por favor, aguarde.', 'info');
+
+            try {
+                const response = await fetch('/merge', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ files })
+                });
+
+                if (response.ok) {
+                    const blob = await response.blob();
+                    const url = window.URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = 'merged.pdf';
+                    document.body.appendChild(a);
+                    a.click();
+                    window.URL.revokeObjectURL(url);
+                    document.body.removeChild(a);
+
+                    showStatus(`PDF criado com sucesso! Total de arquivos mesclados: ${files.length}`, 'success');
+                } else {
+                    const error = await response.text();
+                    showStatus('Erro ao juntar PDFs: ' + error, 'error');
+                }
+            } catch (error) {
+                showStatus('Erro ao juntar PDFs: ' + error.message, 'error');
+            } finally {
+                mergeBtn.disabled = false;
+                mergeBtn.innerHTML = '✨ Juntar PDFs';
+            }
+        }
+
+        function showStatus(message, type) {
+            status.textContent = message;
+            status.className = 'status ' + type;
+        }
+    </script>
+</body>
+</html>
+
